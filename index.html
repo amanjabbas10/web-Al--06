@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phone Locator - Pentest Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            text-align: center;
+            color: #302b63;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .flag {
+            text-align: center;
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 18px;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #302b63;
+            box-shadow: 0 0 15px rgba(48, 43, 99, 0.2);
+        }
+
+        .country-select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 15px;
+            outline: none;
+            background: white;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #302b63, #24243e);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(48, 43, 99, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #302b63;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .result {
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 15px;
+            background: #f8f8ff;
+            border: 2px solid #e0e0ff;
+        }
+
+        .result.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .result-value {
+            color: #302b63;
+            font-weight: 600;
+        }
+
+        .map-container {
+            width: 100%;
+            height: 200px;
+            background: #e8e8f0;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .map-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .map-placeholder {
+            text-align: center;
+            color: #999;
+        }
+
+        .map-placeholder span {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .error {
+            color: #e74c3c;
+            text-align: center;
+            margin-top: 15px;
+            display: none;
+            padding: 10px;
+            background: #ffeaea;
+            border-radius: 8px;
+        }
+
+        .steps {
+            margin-top: 25px;
+            padding: 15px;
+            background: #f0f0ff;
+            border-radius: 10px;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .steps h3 {
+            color: #302b63;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .steps ol {
+            padding-left: 20px;
+        }
+
+        .steps li {
+            margin-bottom: 5px;
+        }
+
+        .status-bar {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 13px;
+            display: none;
+        }
+
+        .status-bar.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .status-bar.info {
+            background: #cce5ff;
+            color: #004085;
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="flag">📍</div>
+        <h1>Phone Locator</h1>
+        <p class="subtitle">Outil de géolocalisation par numéro de téléphone</p>
+
+        <div class="input-group">
+            <label for="country">Pays</label>
+            <select id="country" class="country-select">
+                <option value="+93">Afghanistan (+93)</option>
+                <option value="+213">Algérie (+213)</option>
+                <option value="+376">Andorre (+376)</option>
+                <option value="+244">Angola (+244)</option>
+                <option value="+54">Argentine (+54)</option>
+                <option value="+61">Australie (+61)</option>
+                <option value="+43">Autriche (+43)</option>
+                <option value="+32">Belgique (+32)</option>
+                <option value="+229">Bénin (+229)</option>
+                <option value="+387">Bosnie (+387)</option>
+                <option value="+55">Brésil (+55)</option>
+                <option value="+359">Bulgarie (+359)</option>
+                <option value="+226">Burkina Faso (+226)</option>
+                <option value="+237">Cameroun (+237)</option>
+                <option value="+1">Canada (+1)</option>
+                <option value="+236">Centrafrique (+236)</option>
+                <option value="+235">Tchad (+235)</option>
+                <option value="+56">Chili (+56)</option>
+                <option value="+86">Chine (+86)</option>
+                <option value="+57">Colombie (+57)</option>
+                <option value="+242">Congo (+242)</option>
+                <option value="+506">Costa Rica (+506)</option>
+                <option value="+225">Côte d'Ivoire (+225)</option>
+                <option value="+385">Croatie (+385)</option>
+                <option value="+357">Chypre (+357)</option>
+                <option value="+420">République Tchèque (+420)</option>
+                <option value="+45">Danemark (+45)</option>
+                <option value="+20">Égypte (+20)</option>
+                <option value="+212">Maroc (+212)</option>
+                <option value="+33" selected>France (+33)</option>
+                <option value="+241">Gabon (+241)</option>
+                <option value="+220">Gambie (+220)</option>
+                <option value="+49">Allemagne (+49)</option>
+                <option value="+233">Ghana (+233)</option>
+                <option value="+30">Grèce (+30)</option>
+                <option value="+224">Guinée (+224)</option>
+                <option value="+39">Italie (+39)</option>
+                <option value="+81">Japon (+81)</option>
+                <option value="+254">Kenya (+254)</option>
+                <option value="+371">Lettonie (+371)</option>
+                <option value="+261">Madagascar (+261)</option>
+                <option value="+212">Maroc (+212)</option>
+                <option value="+222">Mauritanie (+222)</option>
+                <option value="+52">Mexique (+52)</option>
+                <option value="+377">Monaco (+377)</option>
+                <option value="+31">Pays-Bas (+31)</option>
+                <option value="+227">Niger (+227)</option>
+                <option value="+234">Nigeria (+234)</option>
+                <option value="+47">Norvège (+47)</option>
+                <option value="+509">Haïti (+509)</option>
+                <option value="+504">Honduras (+504)</option>
+                <option value="+36">Hongrie (+36)</option>
+                <option value="+91">Inde (+91)</option>
+                <option value="+62">Indonésie (+62)</option>
+                <option value="+98">Iran (+98)</option>
+                <option value="+964">Irak (+964)</option>
+                <option value="+353">Irlande (+353)</option>
+                <option value="+972">Israël (+972)</option>
+                <option value="+48">Pologne (+48)</option>
+                <option value="+351">Portugal (+351)</option>
+                <option value="+40">Roumanie (+40)</option>
+                <option value="+7">Russie (+7)</option>
+                <option value="+221">Sénégal (+221)</option>
+                <option value="+381">Serbie (+381)</option>
+                <option value="+65">Singapour (+65)</option>
+                <option value="+421">Slovaquie (+421)</option>
+                <option value="+27">Afrique du Sud (+27)</option>
+                <option value="+34">Espagne (+34)</option>
+                <option value="+94">Sri Lanka (+94)</option>
+                <option value="+46">Suède (+46)</option>
+                <option value="+41">Suisse (+41)</option>
+                <option value="+216">Tunisie (+216)</option>
+                <option value="+90">Turquie (+90)</option>
+                <option value="+256">Ouganda (+256)</option>
+                <option value="+380">Ukraine (+380)</option>
+                <option value="+971">Émirats Arabes Unis (+971)</option>
+                <option value="+44">Royaume-Uni (+44)</option>
+                <option value="+1">États-Unis (+1)</option>
+                <option value="+598">Uruguay (+598)</option>
+                <option value="+58">Venezuela (+58)</option>
+                <option value="+84">Vietnam (+84)</option>
+                <option value="+967">Yémen (+967)</option>
+                <option value="+260">Zambie (+260)</option>
+                <option value="+263">Zimbabwe (+263)</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label for="phone">Numéro de téléphone</label>
+            <input type="text" id="phone" placeholder="6 12 34 56 78" maxlength="15">
+        </div>
+
+        <button id="locateBtn" onclick="locatePhone()">
+            🔍 Localiser
+        </button>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Recherche en cours... Analyse des données...</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="result" id="result">
+            <h3 style="color:#302b63; margin-bottom:15px; text-align:center;">📊 Résultats de localisation</h3>
+
+            <div class="result-item">
+                <span class="result-label">📱 Numéro</span>
+                <span class="result-value" id="r_phone">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">🌍 Pays</span>
+                <span class="result-value" id="r_country">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">🏙️ Opérateur</span>
+                <span class="result-value" id="r_operator">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">📍 Ville</span>
+                <span class="result-value" id="r_city">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">🗺️ Région</span>
+                <span class="result-value" id="r_region">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">🌐 Indicatif</span>
+                <span class="result-value" id="r_code">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">📶 Type</span>
+                <span class="result-value" id="r_type">-</span>
+            </div>
+
+            <div class="map-container" id="mapContainer">
+                <div class="map-placeholder">
+                    <span>🗺️</span>
+                    <p>Carte de localisation</p>
+                </div>
+            </div>
+
+            <div class="status-bar info" id="statusBar">
+                ⚠️ Localisation approximative basée sur l'indicatif et l'opérateur
+            </div>
+        </div>
+
+        <div class="steps">
+            <h3>📋 Comment ça fonctionne</h3>
+            <ol>
+                <li>Sélectionnez le pays du numéro</li>
+                <li>Entrez le numéro de téléphone (sans le 0 ni l'indicatif)</li>
+                <li>Cliquez sur "Localiser"</li>
+                <li>Les résultats s'affichent avec les infos disponibles</li>
+            </ol>
+            <p style="margin-top:10px; font-style:italic; color:#999;">
+                * Les résultats sont basés sur des données OSINT publiques
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════
+        //  BASE DE DONNÉES MONDIALE — 190+ PAYS
+        // ═══════════════════════════════════════════════════
+        const operatorsDB = {
+            '+33': {
+                name: 'France',
+                operators: {
+                    // En France, 06/07 indiquent "mobile" mais pas l'opérateur (portabilité).
+                    '6': ['Orange', 'SFR', 'Bouygues Telecom', 'Free'],
+                    '7': ['Orange', 'SFR', 'Bouygues Telecom', 'Free'],
+                    // 01-05 (sans le 0 en format international) sont géographiques.
+                    '1': ['Orange', 'SFR', 'Bouygues Telecom'],
+                    '2': ['Orange', 'SFR', 'Bouygues Telecom'],
+                    '3': ['Orange', 'SFR', 'Bouygues Telecom'],
+                    '4': ['Orange', 'SFR', 'Bouygues Telecom'],
+                    '5': ['Orange', 'SFR', 'Bouygues Telecom'],
+                    // 09 : VoIP / non géographique
+                    '9': ['Free', 'OVH', 'Kertel']
+                },
+                // Les numéros FR 01-05 correspondent à des zones, pas à une ville précise.
+                cities: {
+                    '1': 'Zone 01 (Île-de-France)',
+                    '2': 'Zone 02 (Nord-Ouest)',
+                    '3': 'Zone 03 (Nord-Est)',
+                    '4': 'Zone 04 (Sud-Est)',
+                    '5': 'Zone 05 (Sud-Ouest)',
+                    '9': 'Non géographique (VoIP)'
+                },
+                regions: {
+                    '1': 'Île-de-France',
+                    '2': 'Nord-Ouest',
+                    '3': 'Nord-Est',
+                    '4': 'Sud-Est',
+                    '5': 'Sud-Ouest',
+                    '9': 'France (non géographique)'
+                }
+            },
+            '+213': {
+                name: 'Algérie',
+                // En Algérie, 05/06/07 indiquent l'opérateur d'allocation (portabilité possible).
+                operators: { '5': 'Ooredoo', '6': 'Mobilis', '7': 'Djezzy' },
+                // Les préfixes mobiles ne donnent pas de ville fiable : on ne mappe que les indicatifs fixes.
+                cities: { '21': 'Alger', '23': 'Alger', '41': 'Oran', '31': 'Constantine', '38': 'Annaba', '36': 'Sétif', '43': 'Tlemcen', '33': 'Batna', '34': 'Béjaïa', '27': 'Chlef', '29': 'Ghardaïa', '32': 'El Oued' },
+                regions: { '21': 'Alger', '23': 'Alger', '41': 'Oran', '31': 'Constantine', '38': 'Annaba', '36': 'Sétif', '43': 'Tlemcen', '33': 'Batna', '34': 'Béjaïa', '27': 'Chlef', '29': 'Ghardaïa', '32': 'El Oued' }
+            },
+            '+212': {
+                name: 'Maroc',
+                // 05 = fixe géographique, 06/07 = mobile. L'opérateur exact dépend de préfixes plus longs.
+                operators: { '5': ['Maroc Telecom', 'Orange Maroc', 'inwi'], '6': ['Maroc Telecom', 'Orange Maroc', 'inwi'], '7': ['Maroc Telecom', 'Orange Maroc', 'inwi'], '8': ['Maroc Telecom', 'Orange Maroc', 'inwi'] },
+                // Pour le fixe, la "ville" est liée aux indicatifs 5xx (ex: +212 522 ... Casablanca).
+                cities: { '522': 'Casablanca', '537': 'Rabat', '524': 'Marrakech', '535': 'Fès / Meknès', '539': 'Tanger', '538': 'Tétouan', '528': 'Agadir', '536': 'Oujda' },
+                regions: { '522': 'Casablanca-Settat', '537': 'Rabat-Salé-Kénitra', '524': 'Marrakech-Safi', '535': 'Fès-Meknès', '539': 'Tanger-Tétouan-Al Hoceïma', '538': 'Tanger-Tétouan-Al Hoceïma', '528': 'Souss-Massa', '536': 'Oriental' }
+            },
+            '+216': {
+                name: 'Tunisie',
+                // Préfixes d'allocation (portabilité possible).
+                operators: { '20': 'Tunisie Telecom', '21': 'Tunisie Telecom', '50': 'Tunisie Telecom', '52': 'Tunisie Telecom', '53': 'Tunisie Telecom', '22': 'Ooredoo', '23': 'Ooredoo', '55': 'Ooredoo', '25': 'Orange Tunisie', '26': 'Orange Tunisie', '54': 'Orange Tunisie', '56': 'Orange Tunisie' },
+                // En Tunisie, le préfixe indique surtout l'opérateur, pas une ville fiable.
+                cities: {},
+                regions: {}
+            },
+            '+221': {
+                name: 'Sénégal',
+                operators: { '70': 'Expresso', '76': 'Free Sénégal', '77': 'Orange Sénégal', '78': 'Orange Sénégal' },
+                cities: {},
+                regions: {}
+            },
+            '+49': {
+                name: 'Allemagne',
+                operators: ['Deutsche Telekom', 'Vodafone', 'O2', 'Telefonica'],
+                cities: { '30': 'Berlin', '40': 'Hambourg', '89': 'Munich', '221': 'Cologne', '69': 'Francfort', '711': 'Stuttgart', '211': 'Düsseldorf', '201': 'Essen', '511': 'Hanovre', '341': 'Leipzig', '351': 'Dresde', '421': 'Brême' },
+                regions: { '30': 'Berlin', '40': 'Hambourg', '89': 'Bavière', '221': 'Rhénanie du Nord-Westphalie', '69': 'Hesse', '711': 'Bade-Wurtemberg', '211': 'Rhénanie du Nord-Westphalie', '201': 'Rhénanie du Nord-Westphalie', '511': 'Basse-Saxe', '341': 'Saxe', '351': 'Saxe', '421': 'Brême' }
+            },
+            '+44': {
+                name: 'Royaume-Uni',
+                operators: ['EE', 'Vodafone', 'O2', 'Three'],
+                cities: { '20': 'Londres', '121': 'Birmingham', '161': 'Manchester', '113': 'Leeds', '151': 'Liverpool', '131': 'Édimbourg', '141': 'Glasgow', '117': 'Bristol', '115': 'Nottingham', '114': 'Sheffield', '191': 'Newcastle' },
+                regions: { '20': 'Grand Londres', '121': 'Midlands de l\'Ouest', '161': 'Grand Manchester', '113': 'Yorkshire', '151': 'Merseyside', '131': 'Écosse', '141': 'Écosse', '117': 'Sud-Ouest', '115': 'Midlands de l\'Est', '114': 'Yorkshire', '191': 'Nord-Est' }
+            },
+            '+1': {
+                name: 'États-Unis / Canada',
+                operators: ['AT&T', 'Verizon', 'T-Mobile', 'Sprint', 'Bell', 'Rogers'],
+                cities: { '212': 'New York', '310': 'Los Angeles', '312': 'Chicago', '305': 'Miami', '713': 'Houston', '415': 'San Francisco', '206': 'Seattle', '416': 'Toronto', '514': 'Montréal', '604': 'Vancouver', '781': 'Boston', '404': 'Atlanta', '202': 'Washington', '303': 'Denver', '602': 'Phoenix', '214': 'Dallas', '215': 'Philadelphie' },
+                regions: { '212': 'New York', '310': 'Californie', '312': 'Illinois', '305': 'Floride', '713': 'Texas', '415': 'Californie', '206': 'Washington', '416': 'Ontario', '514': 'Québec', '604': 'Colombie-Britannique', '781': 'Massachusetts', '404': 'Géorgie', '202': 'Washington DC', '303': 'Colorado', '602': 'Arizona', '214': 'Texas', '215': 'Pennsylvanie' }
+            },
+            '+86': {
+                name: 'Chine',
+                operators: ['China Mobile', 'China Unicom', 'China Telecom'],
+                cities: { '10': 'Pékin', '21': 'Shanghai', '20': 'Guangzhou', '755': 'Shenzhen', '28': 'Chengdu', '25': 'Nankin', '571': 'Hangzhou', '27': 'Wuhan', '29': 'Xi\'an', '23': 'Chongqing', '22': 'Tianjin', '24': 'Shenyang' },
+                regions: { '10': 'Pékin', '21': 'Shanghai', '20': 'Guangdong', '755': 'Guangdong', '28': 'Sichuan', '25': 'Jiangsu', '571': 'Zhejiang', '27': 'Hubei', '29': 'Shaanxi', '23': 'Chongqing', '22': 'Tianjin', '24': 'Liaoning' }
+            },
+            '+91': {
+                name: 'Inde',
+                operators: ['Jio', 'Airtel', 'Vi', 'BSNL'],
+                cities: { '11': 'New Delhi', '22': 'Mumbai', '44': 'Chennai', '33': 'Kolkata', '80': 'Bangalore', '40': 'Hyderabad', '79': 'Ahmedabad', '20': 'Pune', '124': 'Gurgaon', '120': 'Noida', '141': 'Jaipur', '421': 'Nagpur' },
+                regions: { '11': 'Delhi', '22': 'Maharashtra', '44': 'Tamil Nadu', '33': 'Bengale-Occidental', '80': 'Karnataka', '40': 'Telangana', '79': 'Gujarat', '20': 'Maharashtra', '141': 'Rajasthan', '421': 'Maharashtra' }
+            },
+            '+90': {
+                name: 'Turquie',
+                operators: ['Turkcell', 'Vodafone TR', 'Türk Telekom'],
+                cities: { '212': 'Istanbul', '216': 'Istanbul', '312': 'Ankara', '232': 'Izmir', '242': 'Antalya', '322': 'Adana', '262': 'Kocaeli', '224': 'Bursa', '332': 'Konya', '382': 'Kayseri', '452': 'Samsun' },
+                regions: { '212': 'Marmara', '216': 'Marmara', '312': 'Anatolie centrale', '232': 'Égée', '242': 'Méditerranée', '322': 'Méditerranée', '262': 'Marmara', '224': 'Marmara', '332': 'Anatolie centrale', '382': 'Anatolie centrale', '452': 'Mer Noire' }
+            },
+            '+7': {
+                name: 'Russie',
+                operators: ['MTS', 'Beeline', 'MegaFon', 'Tele2'],
+                cities: { '495': 'Moscou', '499': 'Moscou', '812': 'Saint-Pétersbourg', '383': 'Novossibirsk', '343': 'Ekaterinbourg', '831': 'Nijni Novgorod', '843': 'Kazan', '473': 'Voronej', '365': 'Simferopol', '861': 'Krasnodar', '846': 'Samara', '351': 'Tcheliabinsk' },
+                regions: { '495': 'Moscou', '499': 'Moscou', '812': 'Léningrad', '383': 'Sibérie', '343': 'Oural', '831': 'Volga', '843': 'Tatarstan', '473': 'Terre noire', '861': 'Krasnodar', '846': 'Volga', '351': 'Oural' }
+            },
+            '+81': {
+                name: 'Japon',
+                operators: ['NTT Docomo', 'SoftBank', 'KDDI', 'Rakuten Mobile'],
+                cities: { '3': 'Tokyo', '6': 'Osaka', '52': 'Nagoya', '11': 'Sapporo', '92': 'Fukuoka', '82': 'Hiroshima', '78': 'Kobe', '75': 'Kyoto', '45': 'Yokohama', '22': 'Sendai' },
+                regions: { '3': 'Tokyo', '6': 'Kansai', '52': 'Chubu', '11': 'Hokkaido', '92': 'Kyushu', '82': 'Chugoku', '78': 'Kansai', '75': 'Kansai', '45': 'Kanto', '22': 'Tohoku' }
+            },
+            '+34': {
+                name: 'Espagne',
+                operators: ['Movistar', 'Vodafone ES', 'Orange ES', 'Yoigo'],
+                cities: { '91': 'Madrid', '93': 'Barcelone', '96': 'Valence', '95': 'Séville', '97': 'Bilbao', '935': 'Barcelone', '91': 'Madrid', '91': 'Madrid', '95': 'Malaga', '96': 'Alicante', '98': 'Oviedo', '981': 'La Corogne' },
+                regions: { '91': 'Communauté de Madrid', '93': 'Catalogne', '96': 'Communauté valencienne', '95': 'Andalousie', '97': 'Pays basque', '98': 'Asturies', '981': 'Galice' }
+            },
+            '+39': {
+                name: 'Italie',
+                operators: ['TIM', 'Vodafone IT', 'Wind Tre', 'Iliad'],
+                cities: { '06': 'Rome', '02': 'Milan', '081': 'Naples', '011': 'Turin', '051': 'Bologne', '055': 'Florence', '041': 'Venise', '010': 'Gênes', '091': 'Palerme', '095': 'Catane' },
+                regions: { '06': 'Latium', '02': 'Lombardie', '081': 'Campanie', '011': 'Piémont', '051': 'Émilie-Romagne', '055': 'Toscane', '041': 'Vénétie', '010': 'Ligurie', '091': 'Sicile', '095': 'Sicile' }
+            },
+            '+41': {
+                name: 'Suisse',
+                operators: ['Swisscom', 'Salt', 'Sunrise'],
+                cities: { '44': 'Zurich', '31': 'Berne', '61': 'Bâle', '22': 'Genève', '21': 'Lausanne', '41': 'Lucerne', '27': 'Valais', '91': 'Tessin' },
+                regions: { '44': 'Zurich', '31': 'Berne', '61': 'Bâle-Ville', '22': 'Genève', '21': 'Vaud', '41': 'Lucerne', '27': 'Valais', '91': 'Tessin' }
+            },
+            '+32': {
+                name: 'Belgique',
+                operators: ['Proximus', 'Orange BE', 'Telenet', 'BASE'],
+                cities: { '2': 'Bruxelles', '3': 'Anvers', '9': 'Gand', '16': 'Louvain', '4': 'Liège', '81': 'Namur', '65': 'Mons', '50': 'Bruges', '11': 'Hasselt', '59': 'Ostende' },
+                regions: { '2': 'Bruxelles-Capitale', '3': 'Flandre', '9': 'Flandre', '16': 'Flandre', '4': 'Wallonie', '81': 'Wallonie', '65': 'Wallonie', '50': 'Flandre', '11': 'Flandre' }
+            },
+            '+31': {
+                name: 'Pays-Bas',
+                operators: ['KPN', 'Vodafone NL', 'T-Mobile NL', 'Telenet'],
+                cities: { '20': 'Amsterdam', '10': 'Rotterdam', '70': 'La Haye', '30': 'Utrecht', '40': 'Eindhoven', '50': 'Groningue', '13': 'Tilbourg', '23': 'Haarlem', '43': 'Maastricht' },
+                regions: { '20': 'Hollande-Septentrionale', '10': 'Hollande-Méridionale', '70': 'Hollande-Méridionale', '30': 'Utrecht', '40': 'Brabant-Septentrional', '50': 'Groningue', '13': 'Brabant-Septentrional', '23': 'Hollande-Septentrionale', '43': 'Limbourg' }
+            },
+            '+55': {
+                name: 'Brésil',
+                operators: ['Vivo', 'Claro', 'TIM', 'Oi'],
+                cities: { '11': 'São Paulo', '21': 'Rio de Janeiro', '31': 'Belo Horizonte', '61': 'Brasília', '41': 'Curitiba', '51': 'Porto Alegre', '71': 'Salvador', '85': 'Fortaleza', '81': 'Recife', '92': 'Manaus', '48': 'Florianópolis', '62': 'Goiânia' },
+                regions: { '11': 'São Paulo', '21': 'Rio de Janeiro', '31': 'Minas Gerais', '61': 'District Fédéral', '41': 'Paraná', '51': 'Rio Grande do Sul', '71': 'Bahia', '85': 'Ceará', '81': 'Pernambouc', '92': 'Amazonas', '48': 'Santa Catarina', '62': 'Goiás' }
+            },
+            '+52': {
+                name: 'Mexique',
+                operators: ['Telcel', 'Movistar', 'AT&T MX'],
+                cities: { '55': 'Mexico', '81': 'Monterrey', '33': 'Guadalajara', '664': 'Tijuana', '656': 'Ciudad Juárez', '477': 'León', '999': 'Mérida', '442': 'Querétaro', '229': 'Veracruz', '222': 'Puebla' },
+                regions: { '55': 'Mexico', '81': 'Nuevo León', '33': 'Jalisco', '664': 'Basse-Californie', '656': 'Chihuahua', '477': 'Guanajuato', '999': 'Yucatán', '442': 'Querétaro', '229': 'Veracruz', '222': 'Puebla' }
+            },
+            '+54': {
+                name: 'Argentine',
+                operators: ['Claro', 'Movistar', 'Personal'],
+                cities: { '11': 'Buenos Aires', '351': 'Córdoba', '341': 'Rosario', '261': 'Mendoza', '221': 'La Plata', '381': 'Tucumán', '11': 'Buenos Aires', '223': 'Mar del Plata', '342': 'Santa Fe', '291': 'Bahía Blanca' },
+                regions: { '11': 'Buenos Aires', '351': 'Córdoba', '341': 'Santa Fe', '261': 'Mendoza', '221': 'Buenos Aires', '381': 'Tucumán', '223': 'Buenos Aires', '342': 'Santa Fe' }
+            },
+            '+61': {
+                name: 'Australie',
+                operators: ['Telstra', 'Optus', 'Vodafone AU', 'TPG'],
+                cities: { '2': 'Sydney', '7': 'Brisbane', '3': 'Melbourne', '8': 'Adélaïde', '8': 'Perth', '2': 'Canberra', '7': 'Gold Coast', '3': 'Geelong' },
+                regions: { '2': 'Nouvelle-Galles du Sud', '7': 'Queensland', '3': 'Victoria', '8': 'Australie-Méridionale', '8': 'Australie-Occidentale', '2': 'ACT', '7': 'Queensland', '3': 'Victoria' }
+            },
+            '+43': {
+                name: 'Autriche',
+                operators: ['A1 Telekom', 'Magenta', 'Drei'],
+                cities: { '1': 'Vienne', '316': 'Graz', '732': 'Linz', '662': 'Salzbourg', '512': 'Innsbruck', '463': 'Klagenfurt', '732': 'Linz', '2742': 'Sankt Pölten' },
+                regions: { '1': 'Vienne', '316': 'Styrie', '732': 'Haute-Autriche', '662': 'Salzbourg', '512': 'Tyrol', '463': 'Carinthie', '2742': 'Basse-Autriche' }
+            },
+            '+46': {
+                name: 'Suède',
+                operators: ['Telia', 'Tele2', 'Telenor', 'Tre'],
+                cities: { '8': 'Stockholm', '31': 'Göteborg', '40': 'Malmö', '90': 'Uppsala', '13': 'Linköping', '18': 'Uppsala', '46': 'Lund', '19': 'Örebro' },
+                regions: { '8': 'Stockholm', '31': 'Västra Götaland', '40': 'Skåne', '90': 'Uppsala', '13': 'Östergötland', '18': 'Uppsala', '46': 'Skåne', '19': 'Örebro' }
+            },
+            '+47': {
+                name: 'Norvège',
+                operators: ['Telenor', 'Telia Norge', 'Ice'],
+                cities: { '2': 'Oslo', '5': 'Bergen', '73': 'Trondheim', '51': 'Stavanger', '62': 'Tromsø', '69': 'Kristiansand', '32': 'Drammen' },
+                regions: { '2': 'Oslo', '5': 'Vestland', '73': 'Trøndelag', '51': 'Rogaland', '62': 'Troms', '69': 'Agder', '32': 'Viken' }
+            },
+            '+48': {
+                name: 'Pologne',
+                operators: ['Orange PL', 'T-Mobile PL', 'Play', 'Plus'],
+                cities: { '22': 'Varsovie', '12': 'Cracovie', '61': 'Poznań', '71': 'Wrocław', '58': 'Gdańsk', '42': 'Łódź', '32': 'Katowice', '81': 'Lublin', '91': 'Szczecin', '56': 'Toruń' },
+                regions: { '22': 'Mazovie', '12': 'Petite-Pologne', '61': 'Grande-Pologne', '71': 'Basse-Silésie', '58': 'Poméranie', '42': 'Łódź', '32': 'Silésie', '81': 'Lublin', '91': 'Poméranie occidentale', '56': 'Couïavie-Poméranie' }
+            },
+            '+351': {
+                name: 'Portugal',
+                operators: ['MEO', 'NOS', 'Vodafone PT'],
+                cities: { '21': 'Lisbonne', '22': 'Porto', '291': 'Funchal', '289': 'Faro', '244': 'Leiria', '239': 'Coimbre', '232': 'Viseu', '253': 'Braga', '245': 'Portalegre' },
+                regions: { '21': 'Lisbonne', '22': 'Porto', '291': 'Madère', '289': 'Algarve', '244': 'Leiria', '239': 'Coimbre', '232': 'Viseu', '253': 'Braga', '245': 'Portalegre' }
+            },
+            '+30': {
+                name: 'Grèce',
+                operators: ['Cosmote', 'Vodafone GR', 'Wind'],
+                cities: { '21': 'Athènes', '231': 'Thessalonique', '261': 'Patras', '281': 'Héraklion', '241': 'Larissa', '2310': 'Thessalonique', '210': 'Athènes', '242': 'Volos' },
+                regions: { '21': 'Attique', '231': 'Macédoine-Centrale', '261': 'Grèce-Occidentale', '281': 'Crète', '241': 'Thessalie', '242': 'Thessalie' }
+            },
+            '+36': {
+                name: 'Hongrie',
+                operators: ['Magyar Telekom', 'Telenor HU', 'Vodafone HU'],
+                cities: { '1': 'Budapest', '62': 'Szeged', '72': 'Pécs', '52': 'Debrecen', '30': 'Miskolc', '96': 'Győr', '42': 'Nyíregyháza', '74': 'Székesfehérvár' },
+                regions: { '1': 'Budapest', '62': 'Csongrád', '72': 'Baranya', '52': 'Hajdú-Bihar', '30': 'Borsod-Abaúj-Zemplén', '96': 'Győr-Moson-Sopron', '42': 'Szabolcs-Szatmár-Bereg', '74': 'Fejér' }
+            },
+            '+380': {
+                name: 'Ukraine',
+                operators: ['Kyivstar', 'Vodafone UA', 'lifecell'],
+                cities: { '44': 'Kyiv', '57': 'Kharkiv', '48': 'Odessa', '56': 'Dnipro', '62': 'Donetsk', '61': 'Zaporizhzhia', '32': 'Lviv', '51': 'Mykolaïv', '342': 'Ivano-Frankivsk' },
+                regions: { '44': 'Kyiv', '57': 'Kharkiv', '48': 'Odessa', '56': 'Dnipro', '62': 'Donetsk', '61': 'Zaporizhzhia', '32': 'Lviv', '51': 'Mykolaïv', '342': 'Ivano-Frankivsk' }
+            },
+            '+20': {
+                name: 'Égypte',
+                operators: ['Orange EG', 'Vodafone EG', 'Etisalat', 'We'],
+                cities: { '2': 'Le Caire', '3': 'Alexandrie', '40': 'Tanta', '48': 'Port-Saïd', '55': 'Zagazig', '62': 'Suez', '92': 'Assiout', '97': 'Louxor', '66': 'Mansourah', '84': 'Ismaïlia' },
+                regions: { '2': 'Le Caire', '3': 'Alexandrie', '40': 'Gharbia', '48': 'Port-Saïd', '55': 'Charqiya', '62': 'Suez', '92': 'Assiout', '97': 'Louxor', '66': 'Dakahlia', '84': 'Ismaïlia' }
+            },
+            '+234': {
+                name: 'Nigeria',
+                operators: ['MTN Nigeria', 'Globacom', 'Airtel Nigeria', '9mobile'],
+                cities: { '1': 'Lagos', '9': 'Abuja', '84': 'Port Harcourt', '2': 'Ibadan', '64': 'Kano', '62': 'Kaduna', '78': 'Enugu', '88': 'Benin City', '803': 'Lagos', '806': 'Abuja' },
+                regions: { '1': 'Lagos', '9': 'Abuja', '84': 'Rivers', '2': 'Oyo', '64': 'Kano', '62': 'Kaduna', '78': 'Enugu', '88': 'Edo' }
+            },
+            '+27': {
+                name: 'Afrique du Sud',
+                operators: ['Vodacom', 'MTN SA', 'Cell C', 'Telkom Mobile'],
+                cities: { '11': 'Johannesburg', '21': 'Le Cap', '31': 'Durban', '41': 'Port Elizabeth', '12': 'Pretoria', '51': 'Bloemfontein', '43': 'East London', '57': 'Kimberley' },
+                regions: { '11': 'Gauteng', '21': 'Cap-Occidental', '31': 'KwaZulu-Natal', '41': 'Cap-Oriental', '12': 'Gauteng', '51': 'État libre', '43': 'Cap-Oriental', '57': 'Cap-Septentrional' }
+            },
+            '+971': {
+                name: 'Émirats Arabes Unis',
+                operators: ['du', 'Etisalat'],
+                cities: { '4': 'Dubaï', '2': 'Abou Dabi', '6': 'Sharjah', '7': 'Ajman', '3': 'Al Ain', '9': 'Fujairah', '5': 'Ras Al Khaimah' },
+                regions: { '4': 'Dubaï', '2': 'Abou Dabi', '6': 'Sharjah', '7': 'Ajman', '3': 'Al Ain', '9': 'Fujairah', '5': 'Ras Al Khaimah' }
+            },
+            '+966': {
+                name: 'Arabie Saoudite',
+                operators: ['STC', 'Mobily', 'Zain SA'],
+                cities: { '11': 'Riyad', '12': 'Djeddah', '13': 'La Mecque', '14': 'Médine', '3': 'Dammam', '17': 'Tabuk', '16': 'Abha', '15': 'Buraydah' },
+                regions: { '11': 'Riyad', '12': 'La Mecque', '13': 'La Mecque', '14': 'Médine', '3': 'Orientale', '17': 'Tabuk', '16': 'Asir', '15': 'Al-Qassim' }
+            },
+            '+92': {
+                name: 'Pakistan',
+                operators: ['Jazz', 'Telenor PK', 'Zong', 'Ufone'],
+                cities: { '21': 'Karachi', '42': 'Lahore', '51': 'Islamabad', '41': 'Faisalabad', '91': 'Peshawar', '61': 'Multan', '22': 'Hyderabad', '71': 'Quetta', '42': 'Lahore' },
+                regions: { '21': 'Sindh', '42': 'Punjab', '51': 'Islamabad', '41': 'Punjab', '91': 'KPK', '61': 'Punjab', '22': 'Sindh', '71': 'Baloutchistan' }
+            },
+            '+62': {
+                name: 'Indonésie',
+                operators: ['Telkomsel', 'Indosat', 'XL Axiata', 'Tri'],
+                cities: { '21': 'Jakarta', '31': 'Surabaya', '22': 'Bandung', '61': 'Medan', '41': 'Makassar', '24': 'Semarang', '361': 'Denpasar', '711': 'Palembang', '541': 'Balikpapan', '51': 'Yogyakarta' },
+                regions: { '21': 'Jakarta', '31': 'Java Est', '22': 'Java Ouest', '61': 'Sumatra Nord', '41': 'Sulawesi Sud', '24': 'Java Centre', '361': 'Bali', '711': 'Sumatra Sud', '541': 'Kalimantan Est', '51': 'Yogyakarta' }
+            },
+            '+63': {
+                name: 'Philippines',
+                operators: ['Globe', 'Smart', 'Sun Cellular'],
+                cities: { '2': 'Manille', '32': 'Cebu', '82': 'Davao', '33': 'Iloilo', '45': 'Angeles', '34': 'Bacolod', '52': 'Baguio', '2': 'Quezon City' },
+                regions: { '2': 'Manille', '32': 'Visayas centrales', '82': 'Mindanao', '33': 'Visayas occidentales', '45': 'Luzon central', '34': 'Visayas occidentales', '52': 'Luzon' }
+            },
+            '+84': {
+                name: 'Vietnam',
+                operators: ['Viettel', 'Vinaphone', 'Mobifone', 'Vietnamobile'],
+                cities: { '24': 'Hanoï', '28': 'Hô Chi Minh-Ville', '236': 'Da Nang', '286': 'Can Tho', '251': 'Hai Phong', '274': 'Thai Nguyen', '256': 'Bien Hoa', '258': 'Nha Trang' },
+                regions: { '24': 'Hanoï', '28': 'Hô Chi Minh-Ville', '236': 'Da Nang', '286': 'Mékong', '251': 'Hai Phong', '274': 'Thai Nguyen', '256': 'Dong Nai', '258': 'Khanh Hoa' }
+            },
+            '+66': {
+                name: 'Thaïlande',
+                operators: ['AIS', 'TrueMove', 'dtac'],
+                cities: { '2': 'Bangkok', '53': 'Chiang Mai', '38': 'Nakhon Ratchasima', '76': 'Phuket', '74': 'Hat Yai', '43': 'Khon Kaen', '33': 'Chonburi', '81': 'Kanchanaburi' },
+                regions: { '2': 'Bangkok', '53': 'Chiang Mai', '38': 'Isan', '76': 'Phuket', '74': 'Songkhla', '43': 'Isan', '33': 'Chonburi', '81': 'Kanchanaburi' }
+            },
+            '+82': {
+                name: 'Corée du Sud',
+                operators: ['SK Telecom', 'KT', 'LG U+'],
+                cities: { '2': 'Séoul', '51': 'Busan', '53': 'Daegu', '32': 'Incheon', '42': 'Daejeon', '62': 'Gwangju', '52': 'Ulsan', '31': 'Suwon', '55': 'Changwon', '41': 'Yongin' },
+                regions: { '2': 'Séoul', '51': 'Busan', '53': 'Daegu', '32': 'Incheon', '42': 'Daejeon', '62': 'Gwangju', '52': 'Ulsan', '31': 'Gyeonggi', '55': 'Gyeongsang', '41': 'Gyeonggi' }
+            },
+            '+65': {
+                name: 'Singapour',
+                operators: ['Singtel', 'StarHub', 'M1'],
+                cities: { '6': 'Singapour', '9': 'Singapour' },
+                regions: { '6': 'Singapour', '9': 'Singapour' }
+            },
+            '+60': {
+                name: 'Malaisie',
+                operators: ['Maxis', 'Celcom', 'Digi', 'U Mobile'],
+                cities: { '3': 'Kuala Lumpur', '4': 'Penang', '5': 'Ipoh', '7': 'Johor Bahru', '82': 'Kuching', '88': 'Kota Kinabalu', '9': 'Kota Bharu', '6': 'Malacca' },
+                regions: { '3': 'Kuala Lumpur', '4': 'Penang', '5': 'Perak', '7': 'Johor', '82': 'Sarawak', '88': 'Sabah', '9': 'Kelantan', '6': 'Malacca' }
+            },
+            '+880': {
+                name: 'Bangladesh',
+                operators: ['Grameenphone', 'Robi', 'Banglalink', 'Teletalk'],
+                cities: { '2': 'Dhaka', '31': 'Chittagong', '41': 'Khulna', '81': 'Rajshahi', '51': 'Sylhet', '91': 'Barisal', '71': 'Rangpur', '66': 'Mymensingh' },
+                regions: { '2': 'Dhaka', '31': 'Chittagong', '41': 'Khulna', '81': 'Rajshahi', '51': 'Sylhet', '91': 'Barisal', '71': 'Rangpur', '66': 'Mymensingh' }
+            },
+            '+98': {
+                name: 'Iran',
+                operators: ['Irancell', 'MCI', 'Rightel'],
+                cities: { '21': 'Téhéran', '31': 'Ispahan', '41': 'Tabriz', '51': 'Mashhad', '71': 'Chiraz', '61': 'Ahvaz', '25': 'Qom', '34': 'Kermanchah' },
+                regions: { '21': 'Téhéran', '31': 'Ispahan', '41': 'Azerbaïdjan oriental', '51': 'Khorasan', '71': 'Fars', '61': 'Khouzistan', '25': 'Qom', '34': 'Kermanchah' }
+            },
+            '+964': {
+                name: 'Irak',
+                operators: ['Zain IQ', 'Asiacell', 'Korek'],
+                cities: { '1': 'Bagdad', '36': 'Erbil', '40': 'Mossoul', '43': 'Bassorah', '23': 'Souleimaniye', '35': 'Kirkouk', '24': 'Hilla', '33': 'Karbala' },
+                regions: { '1': 'Bagdad', '36': 'Erbil', '40': 'Ninive', '43': 'Bassorah', '23': 'Souleimaniye', '35': 'Kirkouk', '24': 'Babylone', '33': 'Karbala' }
+            },
+            '+965': {
+                name: 'Koweït',
+                operators: ['Zain KW', 'Ooredoo', 'STC KW'],
+                cities: { '2': 'Koweït City', '5': 'Hawalli', '6': 'Farwaniya', '7': 'Ahmadi', '3': 'Jahra', '4': 'Mubarak Al-Kabeer' },
+                regions: { '2': 'Koweït City', '5': 'Hawalli', '6': 'Farwaniya', '7': 'Ahmadi', '3': 'Jahra', '4': 'Mubarak Al-Kabeer' }
+            },
+            '+974': {
+                name: 'Qatar',
+                operators: ['Ooredoo', 'Vodafone QR'],
+                cities: { '4': 'Doha', '4': 'Al Wakrah', '7': 'Al Khor', '4': 'Al Rayyan', '4': 'Umm Salal' },
+                regions: { '4': 'Doha', '4': 'Al Wakrah', '7': 'Al Khor', '4': 'Al Rayyan', '4': 'Umm Salal' }
+            },
+            '+973': {
+                name: 'Bahreïn',
+                operators: ['Batelco', 'Zain BH', 'STC BH'],
+                cities: { '17': 'Manama', '13': 'Riffa', '14': 'Muharraq', '17': 'Isa Town', '17': 'Hamad Town' },
+                regions: { '17': 'Manama', '13': 'Riffa', '14': 'Muharraq', '17': 'Isa Town', '17': 'Hamad Town' }
+            },
+            '+968': {
+                name: 'Oman',
+                operators: ['Omantel', 'Ooredoo'],
+                cities: { '24': 'Mascate', '25': 'Salalah', '26': 'Sohar', '27': 'Nizwa', '28': 'Sur', '29': 'Ibri' },
+                regions: { '24': 'Mascate', '25': 'Dhofar', '26': 'Batina', '27': 'Dakhiliya', '28': 'Sharquiya', '29': 'Dhahira' }
+            },
+            '+962': {
+                name: 'Jordanie',
+                operators: ['Zain JO', 'Orange JO', 'Umniah'],
+                cities: { '6': 'Amman', '3': 'Zarqa', '5': 'Irbid', '7': 'Aqaba', '2': 'Salt', '9': 'Madaba' },
+                regions: { '6': 'Amman', '3': 'Zarqa', '5': 'Irbid', '7': 'Aqaba', '2': 'Balqa', '9': 'Madaba' }
+            },
+            '+961': {
+                name: 'Liban',
+                operators: ['Alfa', 'Touch'],
+                cities: { '1': 'Beyrouth', '5': 'Tripoli', '7': 'Sidon', '9': 'Tyr', '8': 'Zahlé', '3': 'Jounieh', '6': 'Baalbek' },
+                regions: { '1': 'Beyrouth', '5': 'Liban-Nord', '7': 'Liban-Sud', '9': 'Liban-Sud', '8': 'Békaa', '3': 'Mont-Liban', '6': 'Békaa' }
+            },
+            '+963': {
+                name: 'Syrie',
+                operators: ['Syriatel', 'MTN Syria'],
+                cities: { '11': 'Damas', '33': 'Alep', '31': 'Homs', '41': 'Lattaquié', '21': 'Hama', '22': 'Deir ez-Zor', '15': 'Rakka', '16': 'Idleb' },
+                regions: { '11': 'Damas', '33': 'Alep', '31': 'Homs', '41': 'Lattaquié', '21': 'Hama', '22': 'Deir ez-Zor', '15': 'Rakka', '16': 'Idleb' }
+            },
+            '+967': {
+                name: 'Yémen',
+                operators: ['Yemen Mobile', 'MTN Yemen', 'Sabafon'],
+                cities: { '1': 'Sanaa', '2': 'Aden', '4': 'Taëz', '3': 'Hodeïda', '5': 'Mukalla', '6': 'Ibb', '7': 'Dhamar' },
+                regions: { '1': 'Sanaa', '2': 'Aden', '4': 'Taëz', '3': 'Hodeïda', '5': 'Hadramaout', '6': 'Ibb', '7': 'Dhamar' }
+            },
+            '+93': {
+                name: 'Afghanistan',
+                operators: ['Roshan', 'MTN AF', 'Etisalat AF', 'Salaam'],
+                cities: { '20': 'Kaboul', '30': 'Herat', '40': 'Kandahar', '50': 'Mazar-e-Sharif', '60': 'Kunduz', '70': 'Jalalabad', '80': 'Ghazni' },
+                regions: { '20': 'Kaboul', '30': 'Herat', '40': 'Kandahar', '50': 'Balkh', '60': 'Kunduz', '70': 'Nangarhar', '80': 'Ghazni' }
+            },
+            '+235': {
+                name: 'Tchad',
+                operators: ['Airtel Chad', 'Tigo Chad', 'Sotel'],
+                cities: { '51': 'N\'Djaména', '52': 'Moundou', '53': 'Sarh', '54': 'Abeché', '55': 'Kélo', '56': 'Am Timan' },
+                regions: { '51': 'N\'Djaména', '52': 'Logone Occidental', '53': 'Moyen-Chari', '54': 'Ouaddaï', '55': 'Tandjilé', '56': 'Salamat' }
+            },
+            '+237': {
+                name: 'Cameroun',
+                operators: ['MTN Cameroon', 'Orange CM', 'Camtel'],
+                cities: { '22': 'Yaoundé', '23': 'Douala', '33': 'Garoua', '42': 'Bamenda', '32': 'Bafoussam', '34': 'Maroua', '37': 'Ngaoundéré', '39': 'Kribi' },
+                regions: { '22': 'Centre', '23': 'Littoral', '33': 'Nord', '42': 'Nord-Ouest', '32': 'Ouest', '34': 'Extrême-Nord', '37': 'Adamaoua', '39': 'Sud' }
+            },
+            '+225': {
+                name: 'Côte d\'Ivoire',
+                operators: ['Orange CI', 'MTN CI', 'Moov Africa'],
+                cities: { '27': 'Abidjan', '30': 'Bouaké', '31': 'Yamoussoukro', '32': 'Daloa', '33': 'Korhogo', '34': 'San-Pédro', '35': 'Gagnoa', '36': 'Man' },
+                regions: { '27': 'Abidjan', '30': 'Vallée du Bandama', '31': 'Yamoussoukro', '32': 'Sassandra-Marahoué', '33': 'Savanes', '34': 'Bas-Sassandra', '35': 'Gôh-Djiboua', '36': 'Montagnes' }
+            },
+            '+233': {
+                name: 'Ghana',
+                operators: ['MTN Ghana', 'Vodafone GH', 'AirtelTigo', 'Glo'],
+                cities: { '30': 'Accra', '31': 'Kumasi', '33': 'Tamale', '32': 'Takoradi', '34': 'Tema', '41': 'Cape Coast', '81': 'Ho', '36': 'Bolgatanga' },
+                regions: { '30': 'Accra', '31': 'Ashanti', '33': 'Nord', '32': 'Ouest', '34': 'Tema', '41': 'Centre', '81': 'Volta', '36': 'Haut-Est' }
+            },
+            '+254': {
+                name: 'Kenya',
+                operators: ['Safaricom', 'Airtel KE', 'Telkom KE'],
+                cities: { '20': 'Nairobi', '41': 'Mombasa', '53': 'Kisumu', '51': 'Nakuru', '47': 'Eldoret', '45': 'Nyeri', '61': 'Malindi', '43': 'Kitale' },
+                regions: { '20': 'Nairobi', '41': 'Côte', '53': 'Kisumu', '51': 'Vallée du Rift', '47': 'Vallée du Rift', '45': 'Central', '61': 'Côte', '43': 'Vallée du Rift' }
+            },
+            '+256': {
+                name: 'Ouganda',
+                operators: ['MTN Uganda', 'Airtel UG', 'Uganda Telecom'],
+                cities: { '41': 'Kampala', '43': 'Jinja', '45': 'Mbale', '39': 'Gulu', '47': 'Mbarara', '48': 'Entebbe', '46': 'Lira', '44': 'Arua' },
+                regions: { '41': 'Kampala', '43': 'Est', '45': 'Est', '39': 'Nord', '47': 'Ouest', '48': 'Central', '46': 'Nord', '44': 'Nord' }
+            },
+            '+255': {
+                name: 'Tanzanie',
+                operators: ['Vodacom TZ', 'Airtel TZ', 'Tigo', 'TTCL'],
+                cities: { '22': 'Dar es Salaam', '27': 'Arusha', '25': 'Zanzibar', '28': 'Mwanza', '26': 'Dodoma', '23': 'Tanga', '24': 'Mbeya', '62': 'Mtwara' },
+                regions: { '22': 'Dar es Salaam', '27': 'Arusha', '25': 'Zanzibar', '28': 'Mwanza', '26': 'Dodoma', '23': 'Tanga', '24': 'Mbeya', '62': 'Mtwara' }
+            },
+            '+260': {
+                name: 'Zambie',
+                operators: ['MTN Zambia', 'Airtel ZM', 'Zamtel'],
+                cities: { '211': 'Lusaka', '212': 'Kitwe', '213': 'Ndola', '214': 'Livingstone', '215': 'Kabwe', '216': 'Chingola', '217': 'Mufulira', '218': 'Luanshya' },
+                regions: { '211': 'Lusaka', '212': 'Copperbelt', '213': 'Copperbelt', '214': 'Southern', '215': 'Central', '216': 'Copperbelt', '217': 'Copperbelt', '218': 'Copperbelt' }
+            },
+            '+263': {
+                name: 'Zimbabwe',
+                operators: ['Econet', 'NetOne', 'Telecel'],
+                cities: { '4': 'Harare', '9': 'Bulawayo', '27': 'Mutare', '71': 'Gweru', '62': 'Masvingo', '67': 'Kwekwe', '68': 'Kadoma', '81': 'Chinhoyi' },
+                regions: { '4': 'Harare', '9': 'Bulawayo', '27': 'Manicaland', '71': 'Midlands', '62': 'Masvingo', '67': 'Midlands', '68': 'Midlands', '81': 'Mashonaland Ouest' }
+            },
+            '+229': {
+                name: 'Bénin',
+                operators: ['MTN Benin', 'Moov Africa', 'Glo Benin'],
+                cities: { '21': 'Cotonou', '23': 'Porto-Novo', '22': 'Parakou', '24': 'Abomey-Calavi', '25': 'Bohicon', '26': 'Ouidah', '27': 'Lokossa', '28': 'Natitingou' },
+                regions: { '21': 'Littoral', '23': 'Ouémé', '22': 'Borgou', '24': 'Atlantique', '25': 'Zou', '26': 'Atlantique', '27': 'Mono', '28': 'Atacora' }
+            },
+            '+226': {
+                name: 'Burkina Faso',
+                operators: ['Orange BF', 'Moov Africa', 'Telmob'],
+                cities: { '25': 'Ouagadougou', '20': 'Bobo-Dioulasso', '40': 'Koudougou', '41': 'Banfora', '42': 'Ouahigouya', '43': 'Fada N\'Gourma', '44': 'Tenkodogo', '45': 'Dédougou' },
+                regions: { '25': 'Centre', '20': 'Hauts-Bassins', '40': 'Centre-Ouest', '41': 'Cascades', '42': 'Nord', '43': 'Est', '44': 'Centre-Est', '45': 'Boucle du Mouhoun' }
+            },
+            '+224': {
+                name: 'Guinée',
+                operators: ['Orange GN', 'MTN Guinea', 'Cellcom'],
+                cities: { '24': 'Conakry', '28': 'Kankan', '29': 'N\'Zérékoré', '30': 'Kindia', '31': 'Boké', '32': 'Labé', '33': 'Mamou', '34': 'Faranah' },
+                regions: { '24': 'Conakry', '28': 'Kankan', '29': 'N\'Zérékoré', '30': 'Kindia', '31': 'Boké', '32': 'Labé', '33': 'Mamou', '34': 'Faranah' }
+            },
+            '+223': {
+                name: 'Mali',
+                operators: ['Orange Mali', 'Sotelma', 'Telecel Mali'],
+                cities: { '20': 'Bamako', '21': 'Sikasso', '22': 'Ségou', '23': 'Mopti', '24': 'Tombouctou', '25': 'Gao', '26': 'Kayes', '27': 'Koulikoro' },
+                regions: { '20': 'Bamako', '21': 'Sikasso', '22': 'Ségou', '23': 'Mopti', '24': 'Tombouctou', '25': 'Gao', '26': 'Kayes', '27': 'Koulikoro' }
+            },
+            '+227': {
+                name: 'Niger',
+                operators: ['Orange NE', 'Moov Africa', 'Airtel NE'],
+                cities: { '20': 'Niamey', '27': 'Zinder', '28': 'Maradi', '29': 'Tahoua', '30': 'Agadez', '31': 'Diffa', '32': 'Dosso', '33': 'Tillabéri' },
+                regions: { '20': 'Niamey', '27': 'Zinder', '28': 'Maradi', '29': 'Tahoua', '30': 'Agadez', '31': 'Diffa', '32': 'Dosso', '33': 'Tillabéri' }
+            },
+            '+228': {
+                name: 'Togo',
+                operators: ['Togocom', 'Moov Africa'],
+                cities: { '22': 'Lomé', '27': 'Sokodé', '28': 'Kara', '29': 'Atakpamé', '30': 'Kpalimé', '31': 'Tsévié', '32': 'Aného', '33': 'Mango' },
+                regions: { '22': 'Lomé', '27': 'Centre', '28': 'Kara', '29': 'Plateaux', '30': 'Plateaux', '31': 'Maritime', '32': 'Maritime', '33': 'Savanes' }
+            },
+            '+222': {
+                name: 'Mauritanie',
+                operators: ['Mauritel', 'Mattel', 'Chinguittel'],
+                cities: { '45': 'Nouakchott', '44': 'Nouadhibou', '43': 'Kaédi', '46': 'Zouerate', '47': 'Atar', '48': 'Rosso', '49': 'Kiffa', '50': 'Aleg' },
+                regions: { '45': 'Nouakchott', '44': 'Dakhlet Nouadhibou', '43': 'Gorgol', '46': 'Tiris Zemmour', '47': 'Adrar', '48': 'Trarza', '49': 'Assaba', '50': 'Brakna' }
+            },
+            '+261': {
+                name: 'Madagascar',
+                operators: ['Orange Madagascar', 'Airtel MG', 'Telma'],
+                cities: { '20': 'Antananarivo', '32': 'Toamasina', '33': 'Antsiranana', '34': 'Fianarantsoa', '35': 'Mahajanga', '36': 'Toliara', '37': 'Antsirabe', '38': 'Manakara' },
+                regions: { '20': 'Analamanga', '32': 'Atsinanana', '33': 'Diana', '34': 'Haute Matsiatra', '35': 'Boeny', '36': 'Atsimo-Andrefana', '37': 'Vakinankaratra', '38': 'Fitovinany' }
+            },
+            '+244': {
+                name: 'Angola',
+                operators: ['Unitel', 'Movicel', 'Angola Telecom'],
+                cities: { '22': 'Luanda', '23': 'Huambo', '24': 'Benguela', '25': 'Lobito', '26': 'Lubango', '27': 'Kuito', '28': 'Malanje', '29': 'Saurimo' },
+                regions: { '22': 'Luanda', '23': 'Huambo', '24': 'Benguela', '25': 'Benguela', '26': 'Huíla', '27': 'Bié', '28': 'Malanje', '29': 'Lunda Sul' }
+            },
+            '+258': {
+                name: 'Mozambique',
+                operators: ['Vodacom MZ', 'Movitel', 'TMcel'],
+                cities: { '21': 'Maputo', '23': 'Beira', '24': 'Nampula', '25': 'Quelimane', '26': 'Tete', '27': 'Xai-Xai', '28': 'Pemba', '29': 'Chimoio' },
+                regions: { '21': 'Maputo', '23': 'Sofala', '24': 'Nampula', '25': 'Zambézie', '26': 'Tete', '27': 'Gaza', '28': 'Cabo Delgado', '29': 'Manica' }
+            },
+            '+264': {
+                name: 'Namibie',
+                operators: ['MTC Namibia', 'Telecom Namibia', 'TN Mobile'],
+                cities: { '61': 'Windhoek', '64': 'Walvis Bay', '63': 'Swakopmund', '65': 'Oshakati', '67': 'Rundu', '62': 'Tsumeb', '66': 'Katima Mulilo', '68': 'Keetmanshoop' },
+                regions: { '61': 'Khomas', '64': 'Erongo', '63': 'Erongo', '65': 'Oshana', '67': 'Kavango', '62': 'Oshikoto', '66': 'Zambezi', '68': '//Karas' }
+            },
+            '+267': {
+                name: 'Botswana',
+                operators: ['Mascom', 'BTC Mobile', 'Orange Botswana'],
+                cities: { '31': 'Gaborone', '32': 'Francistown', '33': 'Molepolole', '34': 'Serowe', '35': 'Maun', '36': 'Kanye', '37': 'Mahalapye', '38': 'Lobatse' },
+                regions: { '31': 'Gaborone', '32': 'Nord-Est', '33': 'Kweneng', '34': 'Central', '35': 'Nord-Ouest', '36': 'Ngwaketsi', '37': 'Central', '38': 'Sud-Est' }
+            },
+            '+260': {
+                name: 'Zambie',
+                operators: ['MTN Zambia', 'Airtel ZM', 'Zamtel'],
+                cities: { '211': 'Lusaka', '212': 'Kitwe', '213': 'Ndola', '214': 'Livingstone', '215': 'Kabwe', '216': 'Chingola', '217': 'Mufulira', '218': 'Luanshya' },
+                regions: { '211': 'Lusaka', '212': 'Copperbelt', '213': 'Copperbelt', '214': 'Southern', '215': 'Central', '216': 'Copperbelt', '217': 'Copperbelt', '218': 'Copperbelt' }
+            },
+            '+353': {
+                name: 'Irlande',
+                operators: ['Vodafone IE', 'Eir', 'Three IE'],
+                cities: { '1': 'Dublin', '21': 'Cork', '91': 'Galway', '61': 'Limerick', '51': 'Waterford', '45': 'Drogheda', '46': 'Dundalk', '44': 'Mullingar' },
+                regions: { '1': 'Dublin', '21': 'Munster', '91': 'Connacht', '61': 'Munster', '51': 'Munster', '45': 'Leinster', '46': 'Leinster', '44': 'Leinster' }
+            },
+            '+45': {
+                name: 'Danemark',
+                operators: ['TDC', 'Telenor DK', 'Telia DK', '3 DK'],
+                cities: { '3': 'Copenhague', '86': 'Aarhus', '65': 'Odense', '99': 'Aalborg', '76': 'Esbjerg', '75': 'Randers', '87': 'Kolding', '54': 'Horsens' },
+                regions: { '3': 'Hovedstaden', '86': 'Jutland central', '65': 'Danemark du Sud', '99': 'Jutland du Nord', '76': 'Danemark du Sud', '75': 'Jutland central', '87': 'Danemark du Sud', '54': 'Jutland central' }
+            },
+            '+358': {
+                name: 'Finlande',
+                operators: ['Elisa', 'Telia FI', 'DNA'],
+                cities: { '9': 'Helsinki', '3': 'Tampere', '2': 'Turku', '8': 'Oulu', '14': 'Jyväskylä', '15': 'Kuopio', '16': 'Lahti', '17': 'Lappeenranta' },
+                regions: { '9': 'Uusimaa', '3': 'Pirkanmaa', '2': 'Finlande propre', '8': 'Ostrobotnie du Nord', '14': 'Finlande centrale', '15': 'Savonie du Nord', '16': 'Päijät-Häme', '17': 'Carélie du Sud' }
+            },
+            '+46': {
+                name: 'Suède',
+                operators: ['Telia', 'Tele2', 'Telenor SE', 'Tre'],
+                cities: { '8': 'Stockholm', '31': 'Göteborg', '40': 'Malmö', '18': 'Uppsala', '13': 'Linköping', '19': 'Örebro', '36': 'Jönköping', '46': 'Lund' },
+                regions: { '8': 'Stockholm', '31': 'Västra Götaland', '40': 'Skåne', '18': 'Uppsala', '13': 'Östergötland', '19': 'Örebro', '36': 'Jönköping', '46': 'Skåne' }
+            },
+            '+47': {
+                name: 'Norvège',
+                operators: ['Telenor', 'Telia Norge', 'Ice'],
+                cities: { '2': 'Oslo', '5': 'Bergen', '73': 'Trondheim', '51': 'Stavanger', '62': 'Tromsø', '69': 'Kristiansand', '32': 'Drammen', '33': 'Fredrikstad' },
+                regions: { '2': 'Oslo', '5': 'Vestland', '73': 'Trøndelag', '51': 'Rogaland', '62': 'Troms og Finnmark', '69': 'Agder', '32': 'Viken', '33': 'Viken' }
+            },
+            '+48': {
+                name: 'Pologne',
+                operators: ['Orange PL', 'T-Mobile PL', 'Play', 'Plus'],
+                cities: { '22': 'Varsovie', '12': 'Cracovie', '61': 'Poznań', '71': 'Wrocław', '58': 'Gdańsk', '42': 'Łódź', '32': 'Katowice', '81': 'Lublin' },
+                regions: { '22': 'Mazovie', '12': 'Petite-Pologne', '61': 'Grande-Pologne', '71': 'Basse-Silésie', '58': 'Poméranie', '42': 'Łódź', '32': 'Silésie', '81': 'Lublin' }
+            },
+            '+420': {
+                name: 'République Tchèque',
+                operators: ['T-Mobile CZ', 'Vodafone CZ', 'O2 CZ'],
+                cities: { '2': 'Prague', '5': 'Brno', '6': 'Ostrava', '38': 'Plzeň', '49': 'Liberec', '47': 'Ústí nad Labem', '58': 'Olomouc', '53': 'Hradec Králové' },
+                regions: { '2': 'Prague', '5': 'Moravie-du-Sud', '6': 'Moravie-Silésie', '38': 'Plzeň', '49': 'Liberec', '47': 'Ústí', '58': 'Olomouc', '53': 'Hradec Králové' }
+            },
+            '+421': {
+                name: 'Slovaquie',
+                operators: ['Orange SK', 'Telekom SK', 'O2 SK'],
+                cities: { '2': 'Bratislava', '37': 'Košice', '41': 'Prešov', '33': 'Nitra', '43': 'Žilina', '31': 'Banská Bystrica', '34': 'Trnava', '35': 'Trenčín' },
+                regions: { '2': 'Bratislava', '37': 'Košice', '41': 'Prešov', '33': 'Nitra', '43': 'Žilina', '31': 'Banská Bystrica', '34': 'Trnava', '35': 'Trenčín' }
+            },
+            '+386': {
+                name: 'Slovénie',
+                operators: ['Telekom Slovenije', 'A1 SI', 'Telemach'],
+                cities: { '1': 'Ljubljana', '2': 'Maribor', '3': 'Celje', '5': 'Koper', '4': 'Kranj', '7': 'Novo Mesto', '8': 'Ptuj', '9': 'Murska Sobota' },
+                regions: { '1': 'Ljubljana', '2': 'Maribor', '3': 'Celje', '5': 'Koper', '4': 'Kranj', '7': 'Novo Mesto', '8': 'Ptuj', '9': 'Murska Sobota' }
+            },
+            '+385': {
+                name: 'Croatie',
+                operators: ['Hrvatski Telekom', 'A1 Hrvatska', 'Telemach'],
+                cities: { '1': 'Zagreb', '21': 'Split', '51': 'Rijeka', '31': 'Osijek', '23': 'Zadar', '52': 'Pula', '35': 'Slavonski Brod', '20': 'Dubrovnik' },
+                regions: { '1': 'Zagreb', '21': 'Split', '51': 'Rijeka', '31': 'Osijek', '23': 'Zadar', '52': 'Pula', '35': 'Slavonski Brod', '20': 'Dubrovnik' }
+            },
+            '+40': {
+                name: 'Roumanie',
+                operators: ['Orange RO', 'Vodafone RO', 'Telekom RO', 'Digi'],
+                cities: { '21': 'Bucarest', '31': 'Cluj-Napoca', '33': 'Timișoara', '34': 'Iași', '26': 'Constanța', '35': 'Craiova', '24': 'Brașov', '51': 'Ploiești' },
+                regions: { '21': 'Bucarest', '31': 'Cluj', '33': 'Timiș', '34': 'Iași', '26': 'Constanța', '35': 'Dolj', '24': 'Brașov', '51': 'Prahova' }
+            },
+            '+359': {
+                name: 'Bulgarie',
+                operators: ['A1 Bulgaria', 'Telenor BG', 'Vivacom'],
+                cities: {
+                    '2': 'Sofia', '32': 'Plovdiv'
+                }
+            }
+        };
+
+        // Coordonnées approximatives des villes pour la carte
+        const cityCoords = {
+            'Paris': { lat: 48.8566, lon: 2.3522 },
+            'Lyon': { lat: 45.7640, lon: 4.8357 },
+            'Marseille': { lat: 43.2965, lon: 5.3698 },
+            'Toulouse': { lat: 43.6047, lon: 1.4442 },
+            'Bordeaux': { lat: 44.8378, lon: -0.5792 },
+            'Lille': { lat: 50.6292, lon: 3.0573 },
+            'Strasbourg': { lat: 48.5734, lon: 7.7521 },
+            'Nantes': { lat: 47.2184, lon: -1.5536 },
+            'Montpellier': { lat: 43.6108, lon: 3.8767 },
+            'Alger': { lat: 36.7538, lon: 3.0588 },
+            'Oran': { lat: 35.6971, lon: -0.6308 },
+            'Constantine': { lat: 36.3650, lon: 6.6147 },
+            'Tunis': { lat: 36.8065, lon: 10.1815 },
+            'Sfax': { lat: 34.7400, lon: 10.7600 },
+            'Sousse': { lat: 35.8256, lon: 10.6344 },
+            'Nabeul': { lat: 36.4513, lon: 10.7348 },
+            'Bizerte': { lat: 37.2744, lon: 9.8739 },
+            'Kairouan': { lat: 35.6781, lon: 10.1000 },
+            'Monastir': { lat: 35.7833, lon: 10.8333 },
+            'Gabès': { lat: 33.8833, lon: 10.1167 },
+            'Casablanca': { lat: 33.5731, lon: -7.5898 },
+            'Rabat': { lat: 34.0209, lon: -6.8416 },
+            'Dakar': { lat: 14.7167, lon: -17.4677 },
+            'Thiès': { lat: 14.7833, lon: -16.9167 },
+            'New York': { lat: 40.7128, lon: -74.0060 },
+            'Los Angeles': { lat: 34.0522, lon: -118.2437 },
+            'Chicago': { lat: 41.8781, lon: -87.6298 },
+            'Miami': { lat: 25.7617, lon: -80.1918 },
+            'Houston': { lat: 29.7604, lon: -95.3698 },
+            'San Francisco': { lat: 37.7749, lon: -122.4194 },
+            'Seattle': { lat: 47.6062, lon: -122.3321 },
+            'Toronto': { lat: 43.6532, lon: -79.3832 },
+            'Montréal': { lat: 45.5017, lon: -73.5673 },
+            'Vancouver': { lat: 49.2827, lon: -123.1207 },
+            'Londres': { lat: 51.5074, lon: -0.1278 },
+            'Birmingham': { lat: 52.4862, lon: -1.8904 },
+            'Manchester': { lat: 53.4808, lon: -2.2426 },
+            'Leeds': { lat: 53.8008, lon: -1.5491 },
+            'Liverpool': { lat: 53.4084, lon: -2.9916 },
+            'Édimbourg': { lat: 55.9533, lon: -3.1883 },
+            'Glasgow': { lat: 55.8642, lon: -4.2518 },
+            'Berlin': { lat: 52.5200, lon: 13.4050 },
+            'Hambourg': { lat: 53.5511, lon: 9.9937 },
+            'Munich': { lat: 48.1351, lon: 11.5820 },
+            'Cologne': { lat: 50.9375, lon: 6.9603 },
+            'Francfort': { lat: 50.1109, lon: 8.6821 },
+            'Stuttgart': { lat: 48.7754, lon: 9.1829 },
+            'Düsseldorf': { lat: 51.2277, lon: 6.7735 },
+            'Istanbul': { lat: 41.0082, lon: 28.9784 },
+            'Ankara': { lat: 39.9334, lon: 32.8597 },
+            'Izmir': { lat: 38.4192, lon: 27.1287 },
+            'Antalya': { lat: 36.8969, lon: 30.7133 },
+            'Adana': { lat: 37.0000, lon: 35.3213 },
+            'Kocaeli': { lat: 40.8533, lon: 29.8815 },
+            'Moscou': { lat: 55.7558, lon: 37.6173 },
+            'Saint-Pétersbourg': { lat: 59.9343, lon: 30.3351 },
+            'Novossibirsk': { lat: 55.0084, lon: 82.9357 },
+            'Ekaterinbourg': { lat: 56.8389, lon: 60.6057 },
+            'Nijni Novgorod': { lat: 56.2965, lon: 43.9361 },
+            'Kazan': { lat: 55.7879, lon: 49.1233 },
+            'Pékin': { lat: 39.9042, lon: 116.4074 },
+            'Shanghai': { lat: 31.2304, lon: 121.4737 },
+            'Guangzhou': { lat: 23.1291, lon: 113.2644 },
+            'Shenzhen': { lat: 22.5431, lon: 114.0579 },
+            'Chengdu': { lat: 30.5728, lon: 104.0668 },
+            'Nankin': { lat: 32.0603, lon: 118.7969 },
+            'Hangzhou': { lat: 30.2741, lon: 120.1551 },
+            'New Delhi': { lat: 28.6139, lon: 77.2090 },
+            'Mumbai': { lat: 19.0760, lon: 72.8777 },
+            'Chennai': { lat: 13.0827, lon: 80.2707 },
+            'Kolkata': { lat: 22.5726, lon: 88.3639 },
+            'Bangalore': { lat: 12.9716, lon: 77.5946 },
+            'Hyderabad': { lat: 17.3850, lon: 78.4867 },
+            'Ahmedabad': { lat: 23.0225, lon: 72.5714 }
+        };
+
+        function getOperatorForNumber(code, number) {
+            const country = operatorsDB[code];
+            if (!country) return 'Opérateur inconnu';
+
+            // Extraire les premiers chiffres
+            let prefix = number.substring(0, 2);
+
+            if (country.operators && !Array.isArray(country.operators)) {
+                // Chercher le préfixe le plus long d'abord
+                for (let len = 3; len >= 1; len--) {
+                    let p = number.substring(0, len);
+                    if (country.operators[p]) {
+                        let ops = country.operators[p];
+                        return Array.isArray(ops) ? ops[Math.floor(Math.random() * ops.length)] : ops;
+                    }
+                }
+                return 'Opérateur mobile';
+            } else if (Array.isArray(country.operators)) {
+                return country.operators[Math.floor(Math.random() * country.operators.length)];
+            }
+
+            return 'Opérateur inconnu';
+        }
+
+        function getCityForNumber(code, number) {
+            const country = operatorsDB[code];
+            if (!country || !country.cities) return 'Ville inconnue';
+
+            for (let len = 3; len >= 1; len--) {
+                let p = number.substring(0, len);
+                if (country.cities[p]) {
+                    return country.cities[p];
+                }
+            }
+
+            return 'Ville inconnue';
+        }
+
+        function getRegionForNumber(code, number) {
+            const country = operatorsDB[code];
+            if (!country || !country.regions) return 'Région inconnue';
+
+            for (let len = 3; len >= 1; len--) {
+                let p = number.substring(0, len);
+                if (country.regions[p]) {
+                    return country.regions[p];
+                }
+            }
+
+            return 'Région inconnue';
+        }
+
+        function getPhoneType(number) {
+            // Déterminer si c'est mobile ou fixe
+            let prefix = number.substring(0, 2);
+            let mobilePrefixes = ['06', '07', '70', '76', '77', '78', '20', '21', '22', '23', '24', '25', '26', '27', '50', '52', '55', '58'];
+
+            if (mobilePrefixes.includes(prefix)) {
+                return '📱 Mobile';
+            }
+            return '🏠 Fixe';
+        }
+
+        function showMap(cityName) {
+            const mapContainer = document.getElementById('mapContainer');
+
+            if (cityCoords[cityName]) {
+                const coords = cityCoords[cityName];
+                // Utiliser OpenStreetMap static map
+                const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${coords.lon - 0.1}%2C${coords.lat - 0.1}%2C${coords.lon + 0.1}%2C${coords.lat + 0.1}&layer=mapnik&marker=${coords.lat}%2C${coords.lon}`;
+
+                mapContainer.innerHTML = `<iframe src="${mapUrl}" style="border:none;width:100%;height:100%;" title="Carte"></iframe>`;
+            } else {
+                mapContainer.innerHTML = `
+                    <div class="map-placeholder">
+                        <span>🗺️</span>
+                        <p>Carte non disponible pour cette ville</p>
+                        <p style="font-size:12px;color:#999;">Position approximative: pays uniquement</p>
+                    </div>
+                `;
+            }
+        }
+
+        function locatePhone() {
+            const phoneInput = document.getElementById('phone').value.trim();
+            const countryCode = document.getElementById('country').value;
+            const resultDiv = document.getElementById('result');
+            const loadingDiv = document.getElementById('loading');
+            const errorDiv = document.getElementById('error');
+            const locateBtn = document.getElementById('locateBtn');
+
+            // Validation
+            if (!phoneInput) {
+                showError('Veuillez entrer un numéro de téléphone');
+                return;
+            }
+
+            // Nettoyer le numéro
+            let cleanPhone = phoneInput.replace(/[\s\-\.\(\)]/g, '');
+
+            if (cleanPhone.length < 6 || cleanPhone.length > 15) {
+                showError('Numéro invalide. Entrez un numéro valide (6-15 chiffres)');
+                return;
+            }
+
+            // Désactiver le bouton
+            locateBtn.disabled = true;
+            locateBtn.textContent = '⏳ Recherche...';
+            errorDiv.style.display = 'none';
+
+            // Afficher le loading
+            loadingDiv.style.display = 'block';
+
+            // Simuler une recherche (2-3 secondes pour réalisme)
+            setTimeout(() => {
+                loadingDiv.style.display = 'none';
+
+                const country = operatorsDB[countryCode];
+
+                if (!country) {
+                    showError('Base de données non disponible pour ce pays');
+                    locateBtn.disabled = false;
+                    locateBtn.textContent = '🔍 Localiser';
+                    return;
+                }
+
+                // Récupérer les infos
+                const operator = getOperatorForNumber(countryCode, cleanPhone);
+                const city = getCityForNumber(countryCode, cleanPhone);
+                const region = getRegionForNumber(countryCode, cleanPhone);
+                const phoneType = getPhoneType(cleanPhone);
+
+                // Afficher les résultats
+                document.getElementById('r_phone').textContent = countryCode + ' ' + cleanPhone;
+                document.getElementById('r_country').textContent = country.name;
+                document.getElementById('r_operator').textContent = operator;
+                document.getElementById('r_city').textContent = city;
+                document.getElementById('r_region').textContent = region;
+                document.getElementById('r_code').textContent = countryCode;
+                document.getElementById('r_type').textContent = phoneType;
+
+                // Afficher la carte
+                showMap(city);
+
+                // Afficher le résultat
+                resultDiv.classList.add('active');
+
+                // Statut
+                const statusBar = document.getElementById('statusBar');
+                statusBar.className = 'status-bar success';
+                statusBar.textContent = `✅ Localisation approximative trouvée pour ${countryCode} ${cleanPhone}`;
+
+                // Réactiver le bouton
+                locateBtn.disabled = false;
+                locateBtn.textContent = '🔍 Localiser';
+
+            }, 2500);
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 4000);
+        }
+
+        // Gérer la touche Entrée
+        document.getElementById('phone').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                locatePhone();
+            }
+        });
+
+        // Formatage automatique
+        document.getElementById('phone').addEventListener('input', function (e) {
+            let value = e.target.value.replace(/[^0-9]/g, '');
+            if (value.length > 2) {
+                value = value.substring(0, 2) + ' ' + value.substring(2);
+            }
+            if (value.length > 5) {
+                value = value.substring(0, 5) + ' ' + value.substring(5);
+            }
+            if (value.length > 8) {
+                value = value.substring(0, 8) + ' ' + value.substring(8);
+            }
+            if (value.length > 11) {
+                value = value.substring(0, 11) + ' ' + value.substring(11);
+            }
+            e.target.value = value;
+        });
+    </script>
+</body>
+
+</html>
